@@ -24,6 +24,7 @@ from rest_framework.response import Response
 
 from bot.engine import ChatbotEngine
 from bot.flow_catalog import MENU_PRINCIPAL, validar_limites_meta
+from bot.oracle_prestadores import listar_prestadores_oracle
 from bot.models import (
     ApiAuditLog,
     ApiClientKey,
@@ -707,6 +708,10 @@ def api_configuracion_actualizar(request):
 def api_socios(request):
     if request.method == "GET":
         q = request.GET.get("busqueda", "").strip()
+        prestadores_oracle, fuente = listar_prestadores_oracle(busqueda=q, limite=150)
+        if fuente.startswith("ORACLE:"):
+            return Response({"socios": prestadores_oracle, "fuente": fuente})
+
         qs = Socio.objects.all()
         if q:
             qs = qs.filter(
@@ -717,6 +722,7 @@ def api_socios(request):
             )
         return Response(
             {
+                "fuente": "BOT_SOCIO",
                 "socios": [
                     {
                         "id": s.id,

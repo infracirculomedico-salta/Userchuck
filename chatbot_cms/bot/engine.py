@@ -51,6 +51,7 @@ from bot.models import (
     ObraSocialEstado,
     Socio,
 )
+from bot.oracle_prestadores import buscar_prestador_por_dni_matricula
 
 logger = logging.getLogger("bot.engine")
 
@@ -635,7 +636,7 @@ class ChatbotEngine:
             dni = (conv.contexto_json or {}).get("dni_intentado", "")
             conv.contexto_json = {**(conv.contexto_json or {}), "matricula_intentada": matricula}
 
-            socio = Socio.objects.filter(dni=dni, matricula=matricula).first()
+            socio = buscar_prestador_por_dni_matricula(dni=dni, matricula=matricula)
             if socio:
                 conv.socio = socio
                 conv.identidad_verificada = True

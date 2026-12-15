@@ -273,3 +273,26 @@ class ChatbotCMSFullTestSuite(TestCase):
         self.assertEqual(r_adm.status_code, 200)
         self.operador.refresh_from_db()
         self.assertTrue(self.operador.check_password("CmsResetAdmin#99"))
+
+    def test_08_oracle_prestadores_sincronizacion(self):
+        """Verifica el mapeo de PRESTADOR + EST_SOCIO (NNRODOC, NNRO_PRE, CAPELLIDO, CNOMBRES, CREFEST)."""
+        from bot.oracle_prestadores import sincronizar_fila_prestador_en_socio
+
+        socio = sincronizar_fila_prestador_en_socio(
+            {
+                "dni": "30111222",
+                "matricula": "7890",
+                "apellido": "BELTRAN",
+                "nombres": "PABLO ANDRES",
+                "nestado": "1",
+                "crefest": "SOCIO ACTIVO",
+                "email": "pbeltran@cirmedsa.org.ar",
+                "telefono": "3874141160",
+            }
+        )
+        self.assertEqual(socio.dni, "30111222")
+        self.assertEqual(socio.matricula, "7890")
+        self.assertEqual(socio.nombre_completo, "BELTRAN PABLO ANDRES")
+        self.assertEqual(socio.estado_afiliacion, "ACTIVO")
+        self.assertEqual(socio.categoria, "SOCIO ACTIVO")
+        self.assertEqual(socio.telefono_normalizado, "+5493874141160")
