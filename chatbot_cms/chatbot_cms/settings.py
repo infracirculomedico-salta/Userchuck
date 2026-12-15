@@ -120,9 +120,6 @@ if DB_ENGINE_MODE == "oracle":
             "USER": os.environ.get("DB_USER", "sistema"),
             "PASSWORD": os.environ.get("DB_PASSWORD", ""),
             "CONN_MAX_AGE": 60,
-            "OPTIONS": {
-                "threaded": True,
-            },
         }
     }
 else:
