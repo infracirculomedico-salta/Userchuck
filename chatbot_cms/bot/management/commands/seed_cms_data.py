@@ -257,7 +257,7 @@ class Command(BaseCommand):
             ),
         ]
         for clave, titulo, seccion, req_vig, texto in contenidos:
-            ContenidoInstitucional.objects.update_or_create(
+            ContenidoInstitucional.objects.get_or_create(
                 clave=clave,
                 defaults={
                     "titulo": titulo,
@@ -279,7 +279,7 @@ class Command(BaseCommand):
             ("OSPRERA", "OSPRERA", "SUSPENDIDA", "Prestación momentáneamente suspendida por convenio.", "Atención particular hasta nuevo aviso de Convenios."),
         ]
         for cod, nom, est, mod, obs in obras:
-            ObraSocialEstado.objects.update_or_create(
+            ObraSocialEstado.objects.get_or_create(
                 codigo=cod,
                 defaults={
                     "nombre": nom,

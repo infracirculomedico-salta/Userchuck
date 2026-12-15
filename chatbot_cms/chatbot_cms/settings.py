@@ -99,14 +99,27 @@ TEMPLATES = [
 WSGI_APPLICATION = "chatbot_cms.wsgi.application"
 ASGI_APPLICATION = "chatbot_cms.asgi.application"
 
-# Base de datos (SQLite por defecto en desarrollo; Oracle OCI activable por env)
-if os.environ.get("DJANGO_DB_ENGINE", "").lower() == "oracle":
+# Base de datos (SQLite por defecto en desarrollo; Oracle OCI activable con DJANGO_DB_ENGINE=oracle)
+DB_ENGINE_MODE = os.environ.get("DJANGO_DB_ENGINE", "sqlite").lower()
+DB_SCHEMA = os.environ.get("DB_SCHEMA", "").strip()
+ORACLE_LIB_DIR = os.environ.get("ORACLE_LIB_DIR", "/usr/lib/oracle/21/client64/lib")
+
+if DB_ENGINE_MODE == "oracle":
+    import oracledb
+
+    if ORACLE_LIB_DIR and os.path.exists(ORACLE_LIB_DIR):
+        try:
+            oracledb.init_oracle_client(lib_dir=ORACLE_LIB_DIR)
+        except oracledb.ProgrammingError:
+            pass  # Ya inicializado en este proceso
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.oracle",
-            "NAME": os.environ.get("DB_DSN", "10.1.0.132:1521/pdbcms"),
+            "NAME": os.environ.get("DB_DSN", "10.1.0.132:1521/pdbcms.sub05141753540.vcnproduccion.oraclevcn.com"),
             "USER": os.environ.get("DB_USER", "sistema"),
             "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+            "CONN_MAX_AGE": 60,
             "OPTIONS": {
                 "threaded": True,
             },
