@@ -1299,6 +1299,8 @@ async function seleccionarConversacion(waId, scrollAbajo = true) {
         el24hBadge.innerHTML = `<i class="fas fa-lock"></i> Ventana 24h Cerrada`;
         el24hBadge.title = 'Meta requiere responder usando una plantilla oficial aprobada';
       }
+    }
+
     // Conmutar automáticamente el modo de respuesta según la ventana de Meta
     if (!data.ventana_24h_activa) {
       cambiarModoEnvioChat('plantilla');

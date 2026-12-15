@@ -1,0 +1,369 @@
+/* =====================================================================
+   EXTENSIONES VISUALES CHATBOT INSTITUCIONAL — CÍRCULO MÉDICO DE SALTA
+   Mantiene la paleta, tipografía y diseño del Portal WhatsApp CMS
+   ===================================================================== */
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .sim-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Smartphone interactivo del Simulador del Bot */
+.bot-phone-frame {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  background: #0f172a;
+  border-radius: 36px;
+  padding: 12px;
+  box-shadow: 0 20px 45px rgba(11, 31, 56, 0.25);
+  border: 3px solid #1e293b;
+}
+
+.bot-phone-screen {
+  background: #efeae2;
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 640px;
+  position: relative;
+}
+
+[data-theme="dark"] .bot-phone-screen {
+  background: #0b141a;
+}
+
+.bot-chat-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sim-msg-row {
+  display: flex;
+  flex-direction: column;
+  max-width: 88%;
+}
+
+.sim-msg-row.incoming {
+  align-self: flex-end;
+}
+
+.sim-msg-row.outgoing {
+  align-self: flex-start;
+}
+
+.sim-bubble {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.sim-msg-row.incoming .sim-bubble {
+  background: #d9fdd3;
+  color: #111b21;
+  border-top-right-radius: 3px;
+}
+
+.sim-msg-row.outgoing .sim-bubble {
+  background: #ffffff;
+  color: #111b21;
+  border-top-left-radius: 3px;
+}
+
+[data-theme="dark"] .sim-msg-row.incoming .sim-bubble {
+  background: #005c4b;
+  color: #e9edef;
+}
+
+[data-theme="dark"] .sim-msg-row.outgoing .sim-bubble {
+  background: #202c33;
+  color: #e9edef;
+}
+
+.sim-bubble-time {
+  font-size: 10px;
+  color: #667781;
+  text-align: right;
+  margin-top: 4px;
+}
+
+/* Botón de Lista Interactiva Meta dentro del chat */
+.sim-list-trigger {
+  margin-top: 6px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #d1d7db;
+  color: #0284c7;
+  font-weight: 700;
+  font-size: 12.5px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.15s;
+}
+
+.sim-list-trigger:hover {
+  background: #f0f9ff;
+}
+
+/* Botones rápidos (máx 3, Meta Reply Buttons) */
+.sim-quick-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.sim-reply-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0284c7;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+
+.sim-reply-btn:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+/* Drawer nativo de Lista Interactiva Meta */
+.sim-list-drawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 75%;
+  background: var(--bg-surface);
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  display: none;
+  flex-direction: column;
+  z-index: 20;
+  border-top: 2px solid var(--primary);
+}
+
+.sim-list-drawer.open {
+  display: flex;
+}
+
+.sim-drawer-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.sim-drawer-body {
+  overflow-y: auto;
+  padding: 8px 12px 14px;
+}
+
+.sim-drawer-row {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color-subtle);
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.sim-drawer-row:hover {
+  background: var(--primary-light);
+}
+
+.sim-drawer-row-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sim-drawer-row-desc {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.char-pill {
+  font-size: 10px;
+  font-family: monospace;
+  padding: 1px 6px;
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.char-pill.over {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* Input inferior del celular */
+.bot-phone-inputbar {
+  background: #f0f2f5;
+  padding: 8px 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid #d1d7db;
+}
+
+[data-theme="dark"] .bot-phone-inputbar {
+  background: #202c33;
+  border-top-color: #2a3942;
+}
+
+.bot-phone-input {
+  flex: 1;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 13px;
+  outline: none;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.bot-phone-send {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: var(--wsp-green);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+/* Inspector JSON Payload Meta */
+.meta-json-pre {
+  background: #0b1f38;
+  color: #bae6fd;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  font-family: 'Consolas', monospace;
+  font-size: 11.5px;
+  max-height: 290px;
+  overflow: auto;
+  line-height: 1.45;
+}
+
+/* Badges de prioridad y sector */
+.badge-alta {
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.badge-media {
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.badge-normal {
+  background: var(--primary-light);
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+
+.badge-resuelto {
+  background: var(--success-bg);
+  color: var(--success);
+  font-weight: 700;
+}
+
+.flow-accordion-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.flow-accordion-head {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface-alt);
+  border-bottom: 1px solid var(--border-color-subtle);
+}
+
+.flow-submenu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  padding: 14px 18px;
+}
+
+.flow-sub-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--bg-surface);
+}
+
+.security-banner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.sec-pill-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sec-pill-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--success-bg);
+  color: var(--success);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}

@@ -1,0 +1,830 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatbot Institucional WhatsApp — Círculo Médico de Salta</title>
+  <link rel="stylesheet" href="{% static 'bot/css/portal.css' %}">
+  <link rel="stylesheet" href="{% static 'bot/css/chatbot_ext.css' %}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- SIDEBAR DE NAVEGACIÓN (Mismo estilo Portal WhatsApp CMS) -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-icon">
+          <i class="fas fa-robot"></i>
+        </div>
+        <div class="brand-text">
+          <h2>Círculo Médico</h2>
+          <span>Salta • Chatbot Oficial</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a class="nav-item active" data-tab="dashboard">
+          <i class="fas fa-chart-line nav-icon"></i>
+          <span>Dashboard Bot</span>
+        </a>
+        <a class="nav-item" data-tab="simulador">
+          <i class="fab fa-whatsapp nav-icon"></i>
+          <span>Simulador en Vivo</span>
+          <span class="nav-badge" style="background:var(--wsp-teal);">BOT</span>
+        </a>
+        <a class="nav-item" data-tab="tickets">
+          <i class="fas fa-ticket-alt nav-icon"></i>
+          <span>Derivaciones &amp; Tickets</span>
+          <span class="nav-badge" id="badge-tickets-pendientes" style="display:none; background:var(--danger);">0</span>
+        </a>
+        <a class="nav-item" data-tab="conversaciones">
+          <i class="fas fa-comments nav-icon"></i>
+          <span>Sesiones Activas</span>
+        </a>
+        <a class="nav-item" data-tab="flujos">
+          <i class="fas fa-sitemap nav-icon"></i>
+          <span>Flujos y Contenidos</span>
+          <span class="nav-badge">8</span>
+        </a>
+        <a class="nav-item" data-tab="socios">
+          <i class="fas fa-user-md nav-icon"></i>
+          <span>Padrón Validación</span>
+        </a>
+        <a class="nav-item" data-tab="seguridad" id="nav-item-seguridad">
+          <i class="fas fa-shield-alt nav-icon"></i>
+          <span>Seguridad &amp; APIs</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-card">
+          <div class="user-avatar" id="user-avatar-initials">CM</div>
+          <div class="user-info">
+            <div class="user-name" id="user-display-name">Cargando...</div>
+            <div class="user-role" id="user-display-role">Operador</div>
+          </div>
+        </div>
+
+        <div class="theme-logout-bar">
+          <button id="btn-toggle-theme" class="btn btn-secondary btn-icon-only" title="Cambiar tema día/noche">
+            <i id="theme-icon" class="fas fa-moon"></i>
+          </button>
+          <button id="btn-logout" class="btn btn-secondary btn-sm" title="Cerrar Sesión">
+            <i class="fas fa-sign-out-alt"></i> Salir
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- WRAPPER PRINCIPAL -->
+    <main class="main-wrapper">
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="system-status-indicator">
+            <div class="status-dot"></div>
+            <span>Motor: <strong class="badge badge-acepto">{{ db_engine }}</strong></span>
+          </div>
+          <div class="system-status-indicator">
+            <i class="fas fa-shield-alt" style="color:var(--primary);"></i>
+            <span>APIs: <strong>HMAC + JWT + RateLimit</strong></span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-read" style="font-size:12px;">
+            <i class="fab fa-whatsapp" style="color:var(--wsp-green);"></i> {{ meta_line_display }}
+          </span>
+          <button class="btn btn-whatsapp btn-sm" onclick="cambiarSeccion('simulador')">
+            <i class="fas fa-play"></i> Probar Bot
+          </button>
+        </div>
+      </header>
+
+      <!-- ÁREA DE CONTENIDO -->
+      <div class="content-area">
+
+        <!-- ==========================================
+             SECCIÓN 1: DASHBOARD DEL BOT
+             ========================================== -->
+        <section id="section-dashboard" class="view-section active">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Panel del Chatbot Institucional CMS</h1>
+              <p class="section-subtitle">Monitoreo de recepción automática, identificación DNI + Matrícula, derivaciones por área y cumplimiento Meta</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="cargarDashboard()">
+              <i class="fas fa-sync-alt"></i> Actualizar
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-blue"><i class="fas fa-user-check"></i></div>
+              <div class="kpi-data">
+                <div class="kpi-value" id="kpi-verificados">0</div>
+                <div class="kpi-label">Socios Identificados</div>
+                <div class="kpi-subtext">De <span id="kpi-total-conv">0</span> sesiones totales</div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-green"><i class="fas fa-robot"></i></div>
+              <div class="kpi-data">
+                <div class="kpi-value" id="kpi-respuestas-bot">0</div>
+                <div class="kpi-label">Respuestas del Bot</div>
+                <div class="kpi-subtext">Ventanas 24h activas: <strong id="kpi-ventanas">0</strong></div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-purple"><i class="fas fa-ticket-alt"></i></div>
+              <div class="kpi-data">
+                <div class="kpi-value" id="kpi-tickets-pend">0</div>
+                <div class="kpi-label">Derivaciones Pendientes</div>
+                <div class="kpi-subtext">Prioridad Alta: <strong class="text-danger" id="kpi-tickets-alta">0</strong></div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-wrap icon-amber"><i class="fas fa-star"></i></div>
+              <div class="kpi-data">
+                <div class="kpi-value" id="kpi-satisfaccion">100%</div>
+                <div class="kpi-label">Satisfacción Encuesta</div>
+                <div class="kpi-subtext" id="kpi-enc-detalle">0 encuestas registradas</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Estado de Cumplimiento Meta -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-body" style="padding:18px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+              <div>
+                <h4 style="font-size:15px; margin-bottom:4px;">
+                  <i class="fab fa-whatsapp" style="color:var(--wsp-green);"></i> Cumplimiento WhatsApp Cloud API (Meta)
+                </h4>
+                <p style="font-size:12.5px; color:var(--text-muted);" id="meta-compliance-subtitle">
+                  Menús híbridos (Listas ≤ 24 chars + numérico 1-8), Encuesta 3 botones en 24h, Plantilla UTILITY fuera de 24h y Opt-out BAJA/STOP.
+                </p>
+              </div>
+              <div id="badge-meta-compliance">
+                <span class="badge badge-acepto"><i class="fas fa-check-circle"></i> 100% Conforme Meta</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Últimas derivaciones y distribución por área -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-bolt" style="color:var(--warning); margin-right:6px;"></i> Últimas Derivaciones y Expedientes</div>
+              <button class="btn btn-secondary btn-sm" onclick="cambiarSeccion('tickets')">Ver todos</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Expediente</th>
+                    <th>Socio / Contacto</th>
+                    <th>Sector</th>
+                    <th>Prioridad</th>
+                    <th>Motivo</th>
+                    <th>Ventana 24h</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-dashboard-tickets">
+                  <tr><td colspan="7" class="text-center py-4">Cargando expedientes...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 2: SIMULADOR INTERACTIVO DEL BOT
+             ========================================== -->
+        <section id="section-simulador" class="view-section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Simulador Interactivo del Chatbot WhatsApp</h1>
+              <p class="section-subtitle">Probá en vivo la validación DNI + Matrícula, las Listas Interactivas de Meta (8 menús / 41 submenús), derivaciones y encuesta de 3 botones</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-secondary btn-sm" onclick="resetearSimulador()">
+                <i class="fas fa-redo"></i> Reiniciar Conversación
+              </button>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <!-- Columna Izquierda: Smartphone Interactivo -->
+            <div class="bot-phone-frame">
+              <div class="bot-phone-screen">
+                <div class="wsp-header">
+                  <div class="wsp-avatar">CMS</div>
+                  <div class="wsp-chat-info">
+                    <div class="wsp-chat-name">
+                      Círculo Médico de Salta
+                      <i class="fas fa-check-circle wsp-verified-badge"></i>
+                    </div>
+                    <div class="wsp-chat-status">Asistente Virtual Oficial</div>
+                  </div>
+                  <span id="sim-fsm-pill" class="badge" style="background:rgba(255,255,255,0.2); color:#fff; font-size:10px;">INICIO</span>
+                </div>
+
+                <div class="bot-chat-scroll" id="sim-chat-messages">
+                  <div style="text-align:center; padding:24px 14px; color:#64748b; font-size:12.5px;">
+                    Escribí <strong>Hola</strong> para iniciar el flujo oficial del bot.<br>
+                    El bot te pedirá primero tu <strong>DNI</strong> y luego tu <strong>Matrícula</strong>.
+                  </div>
+                </div>
+
+                <!-- Drawer de Lista Interactiva Meta -->
+                <div class="sim-list-drawer" id="sim-list-drawer">
+                  <div class="sim-drawer-header">
+                    <span id="sim-drawer-title">Seleccionar opción</span>
+                    <button class="btn btn-secondary btn-icon-only btn-sm" onclick="cerrarDrawerLista()">&times;</button>
+                  </div>
+                  <div class="sim-drawer-body" id="sim-drawer-rows"></div>
+                </div>
+
+                <div class="bot-phone-inputbar">
+                  <input type="text" id="sim-input-texto" class="bot-phone-input" placeholder="Escribí un mensaje (ej: Hola, 24567890, 3412)..." onkeydown="if(event.key==='Enter') enviarMensajeSimulador()">
+                  <button class="bot-phone-send" onclick="enviarMensajeSimulador()" title="Enviar">
+                    <i class="fas fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Columna Derecha: Atajos de Prueba + Inspector de Estado y Payload JSON Meta -->
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><i class="fas fa-vial" style="color:var(--primary); margin-right:6px;"></i> Controles Rápidos de Prueba</div>
+                </div>
+                <div class="card-body">
+                  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+                    <div>
+                      <label class="form-label" style="font-size:12px;">Teléfono de prueba (wa_id)</label>
+                      <input type="text" id="sim-wa-id" class="form-input" value="5493875123456">
+                    </div>
+                    <div>
+                      <label class="form-label" style="font-size:12px;">Estado de Identificación</label>
+                      <div id="sim-socio-status" style="padding:9px 12px; border-radius:8px; background:var(--bg-surface-alt); font-size:12.5px; border:1px solid var(--border-color);">
+                        Sin validar (requiere DNI + MP)
+                      </div>
+                    </div>
+                  </div>
+
+                  <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+                    <strong>Socios de prueba precargados:</strong>
+                    Dr. Carrizo (DNI <code>24567890</code> / MP <code>3412</code>) •
+                    Dra. Martínez (DNI <code>28912345</code> / MP <code>4150</code>) •
+                    No-socio (DNI <code>99999999</code> / MP <code>0000</code>)
+                  </p>
+
+                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('Hola')">1. Enviar "Hola"</button>
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('24567890')">2. Enviar DNI 24567890</button>
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('3412')">3. Enviar MP 3412</button>
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('MENU')">Comando MENU</button>
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('HUMANO')">Comando HUMANO</button>
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('BAJA')">Opt-out BAJA</button>
+                    <button class="btn btn-secondary btn-sm" onclick="enviarAtajoSim('ALTA')">Reactivar ALTA</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><i class="fas fa-code" style="color:var(--wsp-teal); margin-right:6px;"></i> Inspector Payload Oficial WhatsApp Cloud API (Meta)</div>
+                  <span class="badge badge-acepto">Validado ≤ 24 chars</span>
+                </div>
+                <div class="card-body">
+                  <pre id="sim-meta-payload" class="meta-json-pre">// El payload JSON oficial enviado a Meta aparecerá aquí al probar el bot...</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 3: DERIVACIONES Y TICKETS POR ÁREA
+             ========================================== -->
+        <section id="section-tickets" class="view-section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Derivaciones, Reclamos y Expedientes por Área</h1>
+              <p class="section-subtitle">Gestión de casos escalados con datos ya validados y notificación automática respetando la ventana de 24h de Meta</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="cargarTickets()">
+              <i class="fas fa-sync-alt"></i> Actualizar
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <div class="table-toolbar" style="flex-wrap:wrap; gap:10px;">
+                <div class="search-input-wrap">
+                  <i class="fas fa-search search-icon"></i>
+                  <input type="text" id="filter-ticket-q" class="search-input" placeholder="Buscar expediente, socio o motivo..." oninput="cargarTickets()">
+                </div>
+                <select id="filter-ticket-sector" class="filter-select" onchange="cargarTickets()">
+                  <option value="">Todos los sectores</option>
+                  <option value="ATENCION_SOCIO">Atención al Socio</option>
+                  <option value="SOCIOS">Área de Socios</option>
+                  <option value="ADMINISTRACION">Administración y Facturación</option>
+                  <option value="CONVENIOS">Área de Convenios</option>
+                  <option value="SEDES">Predios, Sedes y Reservas</option>
+                  <option value="RECLAMOS">Reclamos y Sugerencias</option>
+                </select>
+                <select id="filter-ticket-estado" class="filter-select" onchange="cargarTickets()">
+                  <option value="">Todos los estados</option>
+                  <option value="PENDIENTE">Pendientes</option>
+                  <option value="EN_GESTION">En Gestión</option>
+                  <option value="RESUELTO">Resueltos</option>
+                </select>
+                <select id="filter-ticket-prioridad" class="filter-select" onchange="cargarTickets()">
+                  <option value="">Todas las prioridades</option>
+                  <option value="ALTA">Solo Prioridad ALTA</option>
+                  <option value="NORMAL">Normal</option>
+                </select>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Expediente</th>
+                      <th>Socio (sin repetir datos)</th>
+                      <th>Sector / Origen</th>
+                      <th>Prioridad</th>
+                      <th>Motivo</th>
+                      <th>Ventana Meta</th>
+                      <th>Estado</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-tickets">
+                    <tr><td colspan="8" class="text-center py-4">Cargando derivaciones...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 4: SESIONES Y CONVERSACIONES
+             ========================================== -->
+        <section id="section-conversaciones" class="view-section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Conversaciones y Sesiones del Chatbot</h1>
+              <p class="section-subtitle">Historial completo de sesiones WhatsApp, estado de la máquina de estados (FSM) y control de ventana de 24h</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="cargarConversaciones()">
+              <i class="fas fa-sync-alt"></i> Actualizar
+            </button>
+          </div>
+
+          <div class="chat-portal-layout">
+            <div class="chat-sidebar-panel">
+              <div class="chat-inbox-list" id="lista-sesiones-bot" style="padding:10px;">
+                <p class="text-center text-muted py-4">Cargando sesiones...</p>
+              </div>
+            </div>
+            <div class="chat-conversation-panel">
+              <div id="conv-detalle-header" style="padding:16px 20px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+                <strong>Selecciona una conversación para inspeccionar su historial</strong>
+              </div>
+              <div id="conv-detalle-mensajes" class="chat-messages-scroll" style="padding:18px; min-height:420px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 5: FLUJOS, CONTENIDOS Y CONVENIOS
+             ========================================== -->
+        <section id="section-flujos" class="view-section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Flujos, Contenidos Institucionales &amp; Convenios</h1>
+              <p class="section-subtitle">Árbol de 8 menús y 41 submenús verificados contra Meta, textos de autorespuesta y obras sociales vigentes</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="abrirModal('modal-obra-social')">
+              <i class="fas fa-plus"></i> Agregar / Actualizar Obra Social
+            </button>
+          </div>
+
+          <!-- Obras Sociales de Convenios -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-hospital" style="color:var(--primary); margin-right:6px;"></i> Obras Sociales — Estado y Modalidad Vigente (Convenios)</div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Obra Social</th>
+                    <th>Estado</th>
+                    <th>Modalidad de Trabajo</th>
+                    <th>Observaciones</th>
+                    <th>Vigencia</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-obras-sociales"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Contenidos Editables -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-file-alt" style="color:var(--wsp-teal); margin-right:6px;"></i> Respuestas Automáticas Publicadas (Editables)</div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Sección</th>
+                    <th>Título</th>
+                    <th>Contenido</th>
+                    <th>Vigencia</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-contenidos"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Catálogo completo de 8 menús y límites de caracteres Meta -->
+          <h3 style="font-size:16px; margin-bottom:12px;">Árbol de Menús y Validación de Límites Meta (≤ 24 chars por fila)</h3>
+          <div id="contenedor-arbol-flujos"></div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 6: PADRÓN DE SOCIOS
+             ========================================== -->
+        <section id="section-socios" class="view-section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Padrón de Socios Habilitados para Validación</h1>
+              <p class="section-subtitle">Base consultada por el bot al exigir DNI + Matrícula antes de desplegar el menú principal</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="abrirModal('modal-nuevo-socio')">
+              <i class="fas fa-user-plus"></i> Alta / Editar Socio
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <div class="table-toolbar">
+                <div class="search-input-wrap">
+                  <i class="fas fa-search search-icon"></i>
+                  <input type="text" id="input-busqueda-socios" class="search-input" placeholder="Buscar por nombre, DNI o Matrícula..." oninput="cargarSocios()">
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Médico / Socio</th>
+                      <th>DNI</th>
+                      <th>Matrícula</th>
+                      <th>Estado / Categoría</th>
+                      <th>Saldo Pendiente</th>
+                      <th>Últ. Liquidación</th>
+                      <th>Trámite</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-socios"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 7: SEGURIDAD DE APIs Y AUDITORÍA (ADMIN)
+             ========================================== -->
+        <section id="section-seguridad" class="view-section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Seguridad de APIs, Llaves de Integración y Auditoría</h1>
+              <p class="section-subtitle">Control de HMAC-SHA256 (Meta), Tokens JWT, API Keys con hash SHA-256, Rate Limiting y registro de accesos</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-primary btn-sm" onclick="abrirModal('modal-nueva-apikey')">
+                <i class="fas fa-key"></i> Nueva API Key
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="abrirModal('modal-nuevo-usuario')">
+                <i class="fas fa-user-plus"></i> Nuevo Operador
+              </button>
+            </div>
+          </div>
+
+          <div class="security-banner-grid" id="grid-estado-seguridad"></div>
+
+          <!-- Control de Modo Real & Lista Blanca de Pruebas -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-header">
+              <div class="card-title"><i class="fab fa-whatsapp" style="color:var(--wsp-green); margin-right:6px;"></i> Modo Real de WhatsApp &amp; Lista Blanca de Pruebas</div>
+              <span id="badge-modo-operacion" class="badge badge-sent">Simulación (Dry-Run)</span>
+            </div>
+            <div class="card-body">
+              <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap:20px; align-items:start;">
+                <div>
+                  <div class="form-group" style="margin-bottom:14px;">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; font-size:13.5px;">
+                      <input type="checkbox" id="cfg-modo-real" style="width:18px; height:18px;">
+                      <span>Activar envío REAL a WhatsApp Cloud API (desactivar Dry-Run)</span>
+                    </label>
+                    <small class="text-muted">Destildado = solo simula respuestas sin llamar a los servidores de Meta.</small>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:14px;">
+                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600; font-size:13.5px;">
+                      <input type="checkbox" id="cfg-lista-blanca-activa" style="width:18px; height:18px;">
+                      <span>Activar Lista Blanca de Números Autorizados</span>
+                    </label>
+                    <small class="text-muted">Mientras esté activa, el bot solo responde por WhatsApp real a los teléfonos listados a la derecha. El resto se registra en historial sin respuesta automática.</small>
+                  </div>
+
+                  <button class="btn btn-whatsapp btn-sm" onclick="guardarConfigBotOperacion()">
+                    <i class="fas fa-save"></i> Guardar Configuración de Pruebas
+                  </button>
+                </div>
+
+                <div>
+                  <label class="form-label" for="cfg-lista-blanca-numeros">Números autorizados en Lista Blanca (uno por línea o separados por coma):</label>
+                  <textarea id="cfg-lista-blanca-numeros" class="form-input" rows="4" placeholder="+5493875123456&#10;+5493874141160" style="font-family:monospace;"></textarea>
+                  <small class="text-muted">Acepta formato con o sin +54 9 (se normalizan automáticamente los últimos 10 dígitos).</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- API Keys -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-key" style="color:var(--primary); margin-right:6px;"></i> API Keys de Integración Externa (Header X-API-Key)</div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Prefijo</th>
+                    <th>Scope / Permiso</th>
+                    <th>Estado</th>
+                    <th>Vencimiento</th>
+                    <th>Último Uso</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-apikeys"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Usuarios y Roles -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-users-cog" style="color:var(--wsp-teal); margin-right:6px;"></i> Operadores y Roles por Área (RBAC)</div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Usuario</th>
+                    <th>Nombre</th>
+                    <th>Email</th>
+                    <th>Rol / Área</th>
+                    <th>Estado</th>
+                    <th>Último Acceso</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-usuarios"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Auditoría de llamadas API -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-shield-alt" style="color:var(--warning); margin-right:6px;"></i> Log de Auditoría de Seguridad (APIs y Webhook)</div>
+              <button class="btn btn-secondary btn-sm" onclick="cargarSeguridad()">Refrescar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Método</th>
+                    <th>Endpoint</th>
+                    <th>Auth</th>
+                    <th>Usuario</th>
+                    <th>IP</th>
+                    <th>HTTP</th>
+                    <th>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-auditoria"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL RESOLVER TICKET -->
+  <div id="modal-resolver-ticket" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-res-titulo">Resolver Expediente</h3>
+        <button class="btn btn-secondary btn-icon-only" onclick="cerrarModal('modal-resolver-ticket')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="res-ticket-id">
+        <div id="res-ventana-aviso" class="badge badge-acepto" style="margin-bottom:14px; display:block; padding:10px 12px; white-space:normal;"></div>
+        <div class="form-group">
+          <label class="form-label">Detalle de la resolución (se notificará al socio):</label>
+          <textarea id="res-detalle-texto" class="form-input" rows="4" placeholder="Ej: Se verificó su trámite y el certificado ya se encuentra disponible en el portal de socios..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-resolver-ticket')">Cancelar</button>
+        <button class="btn btn-whatsapp" onclick="confirmarResolucionTicket()">
+          <i class="fab fa-whatsapp"></i> Resolver y Notificar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR CONTENIDO -->
+  <div id="modal-editar-contenido" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-cont-titulo">Editar Respuesta Automática</h3>
+        <button class="btn btn-secondary btn-icon-only" onclick="cerrarModal('modal-editar-contenido')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-cont-id">
+        <div class="form-group">
+          <label class="form-label">Fecha de vigencia (opcional)</label>
+          <input type="date" id="edit-cont-vigencia" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Texto de respuesta oficial del bot:</label>
+          <textarea id="edit-cont-texto" class="form-input" rows="6"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-editar-contenido')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarContenido()">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL OBRA SOCIAL -->
+  <div id="modal-obra-social" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Obra Social — Área de Convenios</h3>
+        <button class="btn btn-secondary btn-icon-only" onclick="cerrarModal('modal-obra-social')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Código / Sigla</label>
+          <input type="text" id="os-codigo" class="form-input" placeholder="Ej: IPS, OSDE, PAMI">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre Completo</label>
+          <input type="text" id="os-nombre" class="form-input" placeholder="Ej: Instituto Provincial de Salud de Salta">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado Vigente</label>
+          <select id="os-estado" class="form-input">
+            <option value="ACTIVA">Activa / Normal</option>
+            <option value="LIMITADA">Disponibilidad Limitada</option>
+            <option value="SUSPENDIDA">Suspendida</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modalidad de Trabajo</label>
+          <textarea id="os-modalidad" class="form-input" rows="2" placeholder="Ej: Validación online obligatoria por portal..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observaciones</label>
+          <input type="text" id="os-obs" class="form-input" placeholder="Aclaraciones de Convenios...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de Vigencia</label>
+          <input type="date" id="os-vigencia" class="form-input">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-obra-social')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarObraSocial()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO SOCIO -->
+  <div id="modal-nuevo-socio" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Alta / Actualización de Socio</h3>
+        <button class="btn btn-secondary btn-icon-only" onclick="cerrarModal('modal-nuevo-socio')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">DNI (sin puntos)</label><input type="text" id="soc-dni" class="form-input" placeholder="24567890"></div>
+        <div class="form-group"><label class="form-label">Matrícula Profesional (MP)</label><input type="text" id="soc-mat" class="form-input" placeholder="3412"></div>
+        <div class="form-group"><label class="form-label">Apellido y Nombre</label><input type="text" id="soc-nombre" class="form-input" placeholder="PEREZ JUAN CARLOS"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" id="soc-email" class="form-input" placeholder="drperez@cirmedsa.org.ar"></div>
+        <div class="form-group"><label class="form-label">WhatsApp E.164</label><input type="text" id="soc-tel" class="form-input" placeholder="+5493875123456"></div>
+        <div class="form-group"><label class="form-label">Saldo Pendiente ($)</label><input type="number" id="soc-saldo" class="form-input" value="0"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-nuevo-socio')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarSocio()">Guardar Socio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVA API KEY -->
+  <div id="modal-nueva-apikey" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Generar Nueva API Key</h3>
+        <button class="btn btn-secondary btn-icon-only" onclick="cerrarModal('modal-nueva-apikey')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Sistema Cliente</label>
+          <input type="text" id="ak-nombre" class="form-input" placeholder="Ej: Sistema Contable Oracle CMS">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nivel de Permiso (Scope)</label>
+          <select id="ak-scope" class="form-input">
+            <option value="BOT_INTEGRATION">Integración Bot / Consultas</option>
+            <option value="READ_ONLY">Solo Lectura</option>
+            <option value="FULL_ADMIN">Administración Completa</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vigencia (días)</label>
+          <input type="number" id="ak-dias" class="form-input" value="180">
+        </div>
+        <div id="ak-resultado-box" style="display:none; background:#0b1f38; color:#4ade80; padding:12px; border-radius:8px; font-family:monospace; word-break:break-all; font-size:12px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-nueva-apikey')">Cerrar</button>
+        <button class="btn btn-primary" onclick="generarApiKey()">Generar Key Segura</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUEVO USUARIO -->
+  <div id="modal-nuevo-usuario" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Registrar Operador / Administrador</h3>
+        <button class="btn btn-secondary btn-icon-only" onclick="cerrarModal('modal-nuevo-usuario')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Usuario</label><input type="text" id="nu-username" class="form-input" placeholder="ej: convenios1"></div>
+        <div class="form-group"><label class="form-label">Nombre Completo</label><input type="text" id="nu-nombre" class="form-input" placeholder="María López"></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" id="nu-email" class="form-input" placeholder="mlopez@cirmedsa.org.ar"></div>
+        <div class="form-group">
+          <label class="form-label">Rol / Área Asignada</label>
+          <select id="nu-rol" class="form-input">
+            <option value="ATENCION_SOCIO">Atención al Socio</option>
+            <option value="CONVENIOS">Área de Convenios</option>
+            <option value="ADMINISTRACION">Administración y Facturación</option>
+            <option value="SOCIOS">Área de Socios</option>
+            <option value="SEDES">Predios, Sedes y Reservas</option>
+            <option value="ADMIN">Administrador General</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Contraseña (mínimo 8 caracteres)</label><input type="password" id="nu-password" class="form-input"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-nuevo-usuario')">Cancelar</button>
+        <button class="btn btn-primary" onclick="crearUsuario()">Guardar Usuario</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'bot/js/chatbot.js' %}"></script>
+</body>
+</html>

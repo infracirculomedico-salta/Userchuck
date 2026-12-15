@@ -5,6 +5,8 @@ venv311/
 __pycache__/
 *.pyc
 *.db
+*.sqlite3
+staticfiles/
 
 # Logs y archivos de sesión
 logs/
@@ -16,5 +18,7 @@ nohup.out
 # Datos sensibles (NO subir)
 config/*
 !config/*.example
+config.copia/
 contactos/
 .env
+chatbot_cms/.env

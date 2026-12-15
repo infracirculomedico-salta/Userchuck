@@ -1,0 +1,29 @@
+[Unit]
+Description=Chatbot Institucional WhatsApp (Django) - Circulo Medico de Salta
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=userchuck
+Group=userchuck
+WorkingDirectory=/opt/userchuck/chatbot_cms
+
+Environment="LD_LIBRARY_PATH=/usr/lib/oracle/21/client64/lib"
+Environment="DJANGO_DEBUG=False"
+EnvironmentFile=-/opt/userchuck/config/database.env
+EnvironmentFile=-/opt/userchuck/config/meta.env
+EnvironmentFile=-/opt/userchuck/sender/config/whatsapp.env
+EnvironmentFile=-/opt/userchuck/chatbot_cms/.env
+
+ExecStart=/opt/userchuck/venv311/bin/gunicorn chatbot_cms.wsgi:application --bind 0.0.0.0:8008 --workers 2 --timeout 60
+
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cms-chatbot
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

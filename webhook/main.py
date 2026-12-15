@@ -16,6 +16,8 @@ El POST valida la firma, guarda siempre el payload crudo en Oracle
 import json
 import logging
 import os
+import threading
+import urllib.request
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -249,6 +251,36 @@ def _procesar_evento(data: dict) -> None:
         )
 
 
+# Reenvío opcional y no bloqueante hacia el servicio Django del Chatbot en OCI.
+# Preserva la firma original X-Hub-Signature-256; si el servicio del chatbot está
+# apagado o inactivo, no afecta en absoluto el registro en Oracle ni la respuesta 200 a Meta.
+CHATBOT_FORWARD_URL = os.environ.get("CHATBOT_FORWARD_URL", "http://127.0.0.1:8008/webhook")
+
+
+def _reenviar_a_chatbot_async(payload_bytes: bytes, firma_header: str | None) -> None:
+    """Reenvía el evento crudo (solo si contiene mensajes entrantes) al Chatbot Django en hilo aparte."""
+    if not CHATBOT_FORWARD_URL:
+        return
+
+    def _worker():
+        try:
+            headers = {"Content-Type": "application/json"}
+            if firma_header:
+                headers["X-Hub-Signature-256"] = firma_header
+            req = urllib.request.Request(
+                CHATBOT_FORWARD_URL,
+                data=payload_bytes,
+                headers=headers,
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                logger.info("Evento reenviado al chatbot (%s) -> HTTP %s", CHATBOT_FORWARD_URL, resp.status)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Reenvío al chatbot omitido/fallido (%s): %s", CHATBOT_FORWARD_URL, exc)
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
 @app.post("/webhook")
 async def recibir_evento(request: Request):
     """
@@ -298,6 +330,8 @@ async def recibir_evento(request: Request):
         data = json.loads(payload_texto)
         _procesar_evento(data)
         marcar_procesado(id_raw, exito=True)
+        if _extraer_mensajes(data):
+            _reenviar_a_chatbot_async(payload_bytes, firma_header)
     except Exception as error:  # noqa: BLE001 - no queremos crashear el webhook
         logger.exception("Error procesando evento del webhook (id_raw=%s)", id_raw)
         marcar_procesado(id_raw, exito=False, mensaje_error=_recortar(str(error), 4000))
