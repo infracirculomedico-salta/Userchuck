@@ -744,6 +744,11 @@ async function cargarSeguridad() {
         <td><span class="badge badge-read">${escapeHtml(u.rol)}</span></td>
         <td><span class="badge ${u.activo ? 'badge-acepto' : 'badge-failed'}">${u.activo ? 'ACTIVO' : 'INACTIVO'}</span></td>
         <td style="font-size:12px;">${escapeHtml(u.ultimo_acceso)}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="abrirCambiarPasswordUsuario(${u.id}, '${escapeHtml(u.username)}')">
+            <i class="fas fa-key"></i> Cambiar Clave
+          </button>
+        </td>
       </tr>
     `).join('');
   }
@@ -818,5 +823,67 @@ async function crearUsuario() {
     cargarSeguridad();
   } else {
     alert(data.detail || 'Error al crear operador');
+  }
+}
+
+function abrirCambiarMiPassword() {
+  document.getElementById('pwd-target-user-id').value = '';
+  document.getElementById('modal-pwd-titulo').textContent = 'Cambiar Mi Contraseña';
+  document.getElementById('wrap-pwd-actual').style.display = 'block';
+  document.getElementById('pwd-actual').value = '';
+  document.getElementById('pwd-nueva').value = '';
+  document.getElementById('pwd-confirm').value = '';
+  document.getElementById('pwd-error-msg').style.display = 'none';
+  abrirModal('modal-cambiar-password');
+}
+
+function abrirCambiarPasswordUsuario(userId, username) {
+  document.getElementById('pwd-target-user-id').value = String(userId);
+  document.getElementById('modal-pwd-titulo').textContent = `Cambiar Contraseña de "${username}"`;
+  document.getElementById('wrap-pwd-actual').style.display = 'none';
+  document.getElementById('pwd-actual').value = '';
+  document.getElementById('pwd-nueva').value = '';
+  document.getElementById('pwd-confirm').value = '';
+  document.getElementById('pwd-error-msg').style.display = 'none';
+  abrirModal('modal-cambiar-password');
+}
+
+async function guardarCambioPassword() {
+  const targetId = document.getElementById('pwd-target-user-id').value.trim();
+  const actual = document.getElementById('pwd-actual').value;
+  const nueva = document.getElementById('pwd-nueva').value;
+  const confirmVal = document.getElementById('pwd-confirm').value;
+  const errEl = document.getElementById('pwd-error-msg');
+  errEl.style.display = 'none';
+
+  if (nueva.length < 8) {
+    errEl.textContent = 'La nueva contraseña debe tener al menos 8 caracteres.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (nueva !== confirmVal) {
+    errEl.textContent = 'La nueva contraseña y la confirmación no coinciden.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const url = targetId ? `/api/usuarios/${targetId}/password` : '/api/auth/cambiar-password';
+  const body = targetId
+    ? { password_nueva: nueva, password_confirmacion: confirmVal }
+    : { password_actual: actual, password_nueva: nueva, password_confirmacion: confirmVal };
+
+  const res = await apiFetch(url, { method: 'POST', body: JSON.stringify(body) });
+  const data = await res.json();
+  if (res.ok) {
+    if (data.access_token) {
+      sessionStorage.setItem('cms_jwt_access', data.access_token);
+      sessionStorage.setItem('cms_jwt_refresh', data.refresh_token || '');
+    }
+    alert(data.detail || 'Contraseña actualizada correctamente.');
+    cerrarModal('modal-cambiar-password');
+    if (BotApp.activeTab === 'seguridad') cargarSeguridad();
+  } else {
+    errEl.textContent = data.detail || 'No se pudo actualizar la contraseña.';
+    errEl.style.display = 'block';
   }
 }

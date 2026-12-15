@@ -8,9 +8,11 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -249,6 +251,37 @@ def api_me(request):
             "sector": perfil.sector_asignado if perfil else "",
         }
     )
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+def api_cambiar_mi_password(request):
+    """Permite al usuario autenticado cambiar su propia contraseña validando la actual."""
+    actual = request.data.get("password_actual") or ""
+    nueva = request.data.get("password_nueva") or ""
+    confirm = request.data.get("password_confirmacion") or ""
+
+    if not actual or not nueva:
+        return Response({"detail": "Debe ingresar la contraseña actual y la nueva."}, status=status.HTTP_400_BAD_REQUEST)
+    if not request.user.check_password(actual):
+        request._cms_audit_detail = "Cambio de clave rechazado: clave actual incorrecta"
+        return Response({"detail": "La contraseña actual es incorrecta."}, status=status.HTTP_400_BAD_REQUEST)
+    if confirm and nueva != confirm:
+        return Response({"detail": "La nueva contraseña y su confirmación no coinciden."}, status=status.HTTP_400_BAD_REQUEST)
+    if len(nueva) < 8:
+        return Response({"detail": "La nueva contraseña debe tener al menos 8 caracteres."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        validate_password(nueva, user=request.user)
+    except DjangoValidationError as exc:
+        return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+    request.user.set_password(nueva)
+    request.user.save()
+    update_session_auth_hash(request, request.user)
+    tokens = generar_jwt_tokens(request.user)
+    request._cms_audit_detail = f"Usuario '{request.user.username}' cambió su propia contraseña"
+    return Response({"ok": True, "detail": "Contraseña actualizada correctamente.", **tokens})
 
 
 # =====================================================================
@@ -866,3 +899,34 @@ def api_usuarios(request):
     )
     OperadorPerfil.objects.create(user=user, rol=rol if rol in dict(OperadorPerfil.ROLES) else "ATENCION_SOCIO")
     return Response({"ok": True, "id": user.id}, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminRole])
+def api_admin_cambiar_password_usuario(request, user_id: int):
+    """Permite a un ADMIN restablecer la contraseña de cualquier usuario del sistema."""
+    try:
+        target = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        return Response({"detail": "Usuario no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+    nueva = request.data.get("password_nueva") or ""
+    confirm = request.data.get("password_confirmacion") or ""
+
+    if len(nueva) < 8:
+        return Response({"detail": "La contraseña debe tener al menos 8 caracteres."}, status=status.HTTP_400_BAD_REQUEST)
+    if confirm and nueva != confirm:
+        return Response({"detail": "La nueva contraseña y su confirmación no coinciden."}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        validate_password(nueva, user=target)
+    except DjangoValidationError as exc:
+        return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+    target.set_password(nueva)
+    target.save()
+    if target.pk == request.user.pk:
+        update_session_auth_hash(request, target)
+
+    request._cms_audit_detail = f"ADMIN cambió contraseña de '{target.username}'"
+    return Response({"ok": True, "username": target.username, "detail": f"Contraseña de '{target.username}' actualizada."})

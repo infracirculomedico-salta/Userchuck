@@ -227,3 +227,49 @@ class ChatbotCMSFullTestSuite(TestCase):
         self.assertFalse(r_ok.get("omitido_por_lista_blanca", False))
         self.assertEqual(len(r_ok["respuestas"]), 1)
         self.assertEqual(r_ok["estado_fsm"], "ESPERANDO_DNI")
+
+    def test_07_cambio_de_contrasenas_seguro(self):
+        """Admin puede cambiar claves de usuarios; operador solo la propia con clave actual."""
+        client = Client()
+        op_tokens = generar_jwt_tokens(self.operador)
+        adm_tokens = generar_jwt_tokens(self.admin)
+
+        # Operador NO puede cambiar la clave de otro usuario -> 403
+        r_forb = client.post(
+            f"/api/usuarios/{self.admin.id}/password",
+            data=json.dumps({"password_nueva": "CmsSegura#2027", "password_confirmacion": "CmsSegura#2027"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {op_tokens['access_token']}",
+        )
+        self.assertEqual(r_forb.status_code, 403)
+
+        # Operador cambia su propia clave: falla si actual es incorrecta
+        r_bad = client.post(
+            "/api/auth/cambiar-password",
+            data=json.dumps({"password_actual": "incorrecta", "password_nueva": "CmsOperador#2027", "password_confirmacion": "CmsOperador#2027"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {op_tokens['access_token']}",
+        )
+        self.assertEqual(r_bad.status_code, 400)
+
+        # Operador cambia su propia clave con actual correcta -> 200
+        r_self = client.post(
+            "/api/auth/cambiar-password",
+            data=json.dumps({"password_actual": "operador123", "password_nueva": "CmsOperador#2027", "password_confirmacion": "CmsOperador#2027"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {op_tokens['access_token']}",
+        )
+        self.assertEqual(r_self.status_code, 200)
+        self.operador.refresh_from_db()
+        self.assertTrue(self.operador.check_password("CmsOperador#2027"))
+
+        # Admin restablece la clave del operador -> 200
+        r_adm = client.post(
+            f"/api/usuarios/{self.operador.id}/password",
+            data=json.dumps({"password_nueva": "CmsResetAdmin#99", "password_confirmacion": "CmsResetAdmin#99"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {adm_tokens['access_token']}",
+        )
+        self.assertEqual(r_adm.status_code, 200)
+        self.operador.refresh_from_db()
+        self.assertTrue(self.operador.check_password("CmsResetAdmin#99"))

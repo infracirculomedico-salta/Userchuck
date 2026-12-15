@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/auth/refresh", views.api_refresh_jwt, name="api_refresh"),
     path("api/auth/logout", views.api_logout, name="api_logout"),
     path("api/auth/me", views.api_me, name="api_me"),
+    path("api/auth/cambiar-password", views.api_cambiar_mi_password, name="api_cambiar_mi_password"),
 
     # API Dashboard & Simulador del Bot
     path("api/dashboard/metricas", views.api_dashboard_metricas, name="api_dashboard_metricas"),
@@ -45,4 +46,5 @@ urlpatterns = [
     path("api/seguridad/keys", views.api_seguridad_keys, name="api_seguridad_keys"),
     path("api/seguridad/keys/<int:key_id>/revocar", views.api_seguridad_revocar_key, name="api_seguridad_revocar"),
     path("api/usuarios", views.api_usuarios, name="api_usuarios"),
+    path("api/usuarios/<int:user_id>/password", views.api_admin_cambiar_password_usuario, name="api_admin_cambiar_password_usuario"),
 ]
