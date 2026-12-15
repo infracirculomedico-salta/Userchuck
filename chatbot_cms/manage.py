@@ -17,6 +17,16 @@ if venv_target and Path(sys.executable).resolve() != venv_target.resolve():
 
 
 def main():
+    # Compatibilidad automática con Oracle Linux 8 / RHEL 8 (SQLite 3.26 -> pysqlite3-binary)
+    import sqlite3
+    if sqlite3.sqlite_version_info < (3, 31, 0):
+        try:
+            import pysqlite3
+            sys.modules["sqlite3"] = pysqlite3
+            sys.modules["sqlite3.dbapi2"] = pysqlite3.dbapi2
+        except ImportError:
+            pass
+
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "chatbot_cms.settings")
     try:
         from django.core.management import execute_from_command_line

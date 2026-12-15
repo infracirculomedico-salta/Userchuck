@@ -7,3 +7,4 @@ cryptography>=43.0.0
 oracledb>=2.0.0
 gunicorn>=22.0.0
 whitenoise>=6.7.0
+pysqlite3-binary>=0.5.3; sys_platform == "linux"
